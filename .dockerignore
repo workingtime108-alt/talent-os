@@ -1,0 +1,7 @@
+.git
+.next
+.pglite
+node_modules
+.env*
+Dockerfile
+docker-compose.yml

@@ -1,0 +1,47 @@
+@import "tailwindcss";
+@import "@fontsource-variable/instrument-sans";
+
+@theme {
+  --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-canvas: #f5f7f6;
+  --color-ink: #14211c;
+  --color-muted: #5b6963;
+  --color-line: #dfe5e2;
+  --color-soft: #edf1ef;
+  --color-forest: #11291f;
+  --color-brand: #17694a;
+  --color-brand-dark: #0f5039;
+  --color-brand-soft: #e2f1ea;
+  --color-amber: #8a5a00;
+  --color-amber-soft: #fdf1d8;
+  --color-rose: #b02a37;
+  --color-rose-soft: #fce9ea;
+  --color-sky: #1c5d99;
+  --color-sky-soft: #e4effa;
+}
+
+@layer base {
+  html { color: var(--color-ink); background: var(--color-canvas); -webkit-font-smoothing: antialiased; }
+  body { font-size: 14px; line-height: 1.5; }
+  button, select, [role="tab"], summary { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+  h1, h2, h3 { text-wrap: balance; }
+  dialog::backdrop { background: rgb(17 41 31 / 0.45); }
+}
+
+@media (max-width: 767px) {
+  /* iOS zooms the page when a focused field is below 16px. */
+  input, select, textarea { font-size: 16px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+@media print {
+  @page { margin: 14mm; }
+  html, body { background: #fff; }
+  body * { visibility: hidden; }
+  .print-area, .print-area * { visibility: visible; }
+  .print-area { position: absolute; inset: 0 0 auto 0; border: 0 !important; padding: 0 !important; }
+  .no-print { display: none !important; }
+}
