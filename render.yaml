@@ -18,8 +18,10 @@ services:
           property: connectionString
       - key: APP_SECRET
         generateValue: true
-      - key: ALLOW_OPEN_ACCESS
-        value: "true"
+      - key: APP_USER
+        value: chaudhary
+      - key: APP_PASSWORD
+        sync: false
       - key: REQUIRE_DATABASE
         value: "true"
       - key: NODE_ENV
