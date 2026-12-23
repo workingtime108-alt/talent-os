@@ -1,4 +1,5 @@
 "use client";
+import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { Candidate, Interview, Outreach, Role, Scorecard, Workspace } from "@/lib/types";
 
@@ -28,11 +29,17 @@ export async function api<T>(path: string, method = "GET", payload?: unknown): P
     res = await fetch(`/api/${path}`, { method, body: form ? payload : payload === undefined ? undefined : JSON.stringify(payload), headers: form || payload === undefined ? {} : { "content-type": "application/json" } });
   } catch { throw new Error("You seem to be offline. Check your connection and try again."); }
   const json = await res.json().catch(() => null);
-  if (!res.ok) throw new Error(json?.error ?? (res.status === 401 ? "Your session has ended. Reload the page to sign in." : "Something went wrong. Try again."));
+  if (res.status === 401 && typeof window !== "undefined" && window.location.pathname !== "/login") {
+    window.location.href = "/login";
+    throw new Error("Your session has ended. Redirecting to sign in…");
+  }
+  if (!res.ok) throw new Error(json?.error ?? "Something went wrong. Try again.");
   return json as T;
 }
 
 export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const isLogin = pathname === "/login";
   const [data, setData] = useState<Workspace | null>(null);
   const [error, setError] = useState("");
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -49,10 +56,11 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   // Dialogs sit in the top layer. Showing the popover again puts messages above them.
   useEffect(() => { const p = pop.current; if (!p) return; if (p.matches(":popover-open")) p.hidePopover(); if (toasts.length) p.showPopover(); }, [toasts]);
   const refresh = useCallback(async () => {
+    if (isLogin) return;
     try { setData(await api<Workspace>("workspace")); setError(""); }
     catch (e) { setError(e instanceof Error ? e.message : "The workspace could not be loaded."); }
-  }, []);
-  useEffect(() => { void refresh(); }, [refresh]);
+  }, [isLogin]);
+  useEffect(() => { if (!isLogin) void refresh(); }, [isLogin, refresh]);
 
   const store = useMemo<Store | null>(() => {
     if (!data) return null;
@@ -79,6 +87,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       candidate: (id) => data.candidates.find((c) => c.id === id),
     };
   }, [data, openId, refresh, toast]);
+
+  if (isLogin) return <>{children}</>;
 
   return (
     <>

@@ -1,19 +1,44 @@
 import { z } from "zod";
 import { requireIdentity } from "../../cursor/identity";
+import { getSessionUser } from "./auth";
 import { sql, type Query } from "./db";
 import { seedOnce } from "./seed";
-import { checkPassword, selfHosted } from "./selfhost";
-import type { Candidate, Role } from "./types";
+import { selfHosted } from "./selfhost";
+import type { Candidate, Role, UserRole } from "./types";
 
 export class HttpError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
-type Viewer = { name: string; email: string };
+
+export type Viewer = {
+  id: string;
+  username: string;
+  name: string;
+  email: string;
+  role: UserRole;
+};
 
 async function viewerOf(request: Request): Promise<Viewer | Response> {
-  if (selfHosted()) return checkPassword(request.headers) ?? { name: process.env.APP_USER?.trim() || "", email: "" };
+  if (selfHosted()) {
+    const user = await getSessionUser(request);
+    if (!user) {
+      return Response.json(
+        { error: "Sign in required" },
+        { status: 401, headers: { "cache-control": "no-store" } },
+      );
+    }
+    return {
+      id: user.id,
+      username: user.username,
+      name: user.display_name,
+      email: user.email,
+      role: user.role,
+    };
+  }
   const identity = await requireIdentity(request);
-  return identity instanceof Response ? identity : { name: identity.name, email: identity.email };
+  return identity instanceof Response
+    ? identity
+    : { id: "local", username: "local", name: identity.name, email: identity.email, role: "admin" };
 }
 
 function crossSite(request: Request): boolean {
@@ -28,14 +53,33 @@ function crossSite(request: Request): boolean {
   return host !== request.headers.get("host") && host !== request.headers.get("x-forwarded-host");
 }
 
-/** Wraps a route: signed-in viewers only, same-site writes only, JSON errors. The workspace is shared by everyone who can open the app. */
-export function route<C = unknown>(fn: (request: Request, viewer: Viewer, ctx: C) => Promise<unknown>) {
+export type RouteOptions = {
+  roles?: UserRole[];
+  allowViewerWrite?: boolean;
+};
+
+/** Wraps a route: signed-in viewers only, role-checked, same-site writes only, JSON errors. */
+export function route<C = unknown>(
+  fn: (request: Request, viewer: Viewer, ctx: C) => Promise<unknown>,
+  options?: RouteOptions,
+) {
   return async (request: Request, ctx: C): Promise<Response> => {
     const headers = { "cache-control": "private, no-store" };
     try {
       const viewer = await viewerOf(request);
       if (viewer instanceof Response) return viewer;
       if (crossSite(request)) throw new HttpError(403, "Cross-site request refused");
+      if (options?.roles && !options.roles.includes(viewer.role)) {
+        throw new HttpError(403, "You do not have permission for this action");
+      }
+      if (
+        viewer.role === "viewer" &&
+        request.method !== "GET" &&
+        request.method !== "HEAD" &&
+        !options?.allowViewerWrite
+      ) {
+        throw new HttpError(403, "Viewers have read-only access");
+      }
       await seedOnce();
       const result = await fn(request, viewer, ctx);
       return result instanceof Response ? result : Response.json(result ?? { ok: true }, { headers });

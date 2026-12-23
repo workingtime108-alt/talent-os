@@ -71,9 +71,17 @@ export type Brief = { headline: string; facts: { label: string; value: string }[
 export type SearchString = { platform: "LinkedIn" | "Naukri" | "Google X-Ray" | "GitHub"; name: string; query: string; hint: string; url: string };
 export type SourcingResult = { strings: SearchString[]; filters: { label: string; value: string }[]; titles: string[]; engine: EngineName };
 
+export type UserRole = "admin" | "recruiter" | "viewer";
+export type CurrentUser = { id: string; username: string; name: string; email: string; role: UserRole };
+export type TeamUser = {
+  id: string; username: string; display_name: string; email: string;
+  role: UserRole; is_active: boolean; created_at: string; last_login_at: string | null;
+};
+
 export type Workspace = {
   roles: Role[]; candidates: Candidate[]; outreach: Outreach[]; scorecards: Scorecard[]; interviews: Interview[];
   settings: { company: string; recruiter: string }; viewer: string;
+  currentUser: CurrentUser;
   engine: { live: boolean; provider: string; model: string };
 };
 

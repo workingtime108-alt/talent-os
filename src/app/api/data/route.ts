@@ -12,4 +12,4 @@ export const POST = route(async (request) => {
     if (action === "restore-sample") await insertSample(q);
   });
   return { ok: true };
-});
+}, { roles: ["admin"] });

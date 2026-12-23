@@ -6,7 +6,7 @@ import { body, HttpError, route } from "@/lib/server";
 
 export const maxDuration = 60;
 
-export const GET = route(readAiSettings);
+export const GET = route(readAiSettings, { roles: ["admin"] });
 
 export const POST = route(async (request) => {
   const i = await body(request, aiInput);
@@ -22,4 +22,4 @@ export const POST = route(async (request) => {
     throw error;
   }
   return readAiSettings();
-});
+}, { roles: ["admin"] });

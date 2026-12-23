@@ -8,4 +8,4 @@ export const PUT = route(async (request, viewer) => {
     await sql("insert into settings (key, value) values ($1, $2) on conflict (key) do update set value = $2", [key, value]);
   }
   return getSettings(viewer);
-});
+}, { roles: ["admin"] });
