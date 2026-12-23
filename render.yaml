@@ -1,9 +1,3 @@
-databases:
-  - name: talentos-db
-    plan: free
-    region: singapore
-    postgresMajorVersion: "17"
-
 services:
   - type: web
     name: talent-os
@@ -13,9 +7,9 @@ services:
     healthCheckPath: /api/health
     envVars:
       - key: DATABASE_URL
-        fromDatabase:
-          name: talentos-db
-          property: connectionString
+        sync: false
+      - key: DATABASE_URL_UNPOOLED
+        sync: false
       - key: APP_SECRET
         generateValue: true
       - key: ADMIN_USERNAME
